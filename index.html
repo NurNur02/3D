@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Музей Казахстана — Виртуальные 3D-туры</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #DCD6CD;
+            font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+            line-height: 1.4;
+        }
+
+        /* контейнер как React-приложение (max-width 480px) */
+        .app-root {
+            max-width: 480px;
+            margin: 0 auto;
+            background: #F2EFE9;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* ===== HEADER (стики) ===== */
+        .museum-header {
+            background: #1C1A17;
+            padding: 13px 14px 11px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-button {
+            background: rgba(255,255,255,0.13);
+            border: none;
+            color: #fff;
+            font-size: 20px;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .back-button:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .header-texts {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title {
+            color: #F0EAE0;
+            font-size: 15px;
+            font-weight: bold;
+            letter-spacing: 1.1px;
+        }
+
+        .header-sub {
+            color: rgba(240,234,224,0.5);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        /* страница-контент */
+        .page-content {
+            padding: 12px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            flex: 1;
+        }
+
+        .intro-text {
+            color: #6B6560;
+            font-size: 12px;
+            margin: 0 0 4px 2px;
+            letter-spacing: 0.3px;
+        }
+
+        /* секции на главной (карточки туров) */
+        .section-row {
+            background: #fff;
+            border: 1px solid #DDD8CF;
+            border-radius: 12px;
+            padding: 13px 11px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+            text-align: left;
+            width: 100%;
+            transition: all 0.15s;
+        }
+
+        .section-row:active {
+            background: #fefaf5;
+            transform: scale(0.99);
+        }
+
+        .section-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            background: #F5EDE4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        .section-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .section-label {
+            color: #1A1A1A;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .section-range {
+            color: #6B6560;
+            font-size: 11px;
+            margin-top: 2px;
+            font-style: italic;
+        }
+
+        .chevron {
+            color: #8B4513;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+
+        /* контейнер для 3D-тура */
+        .tur-frame-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tur-header {
+            background: #1C1A17;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .tur-header .back-button {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .tur-title {
+            color: #F0EAE0;
+            font-size: 14px;
+            font-weight: bold;
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tur-iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: #111;
+        }
+
+        button {
+            background: none;
+            border: none;
+            font-family: inherit;
+        }
+
+        /* анимация при переключении */
+        .fade-enter {
+            opacity: 0;
+        }
+        .fade-enter-active {
+            opacity: 1;
+            transition: opacity 200ms ease;
+        }
+    </style>
+</head>
+<body>
+<div class="app-root" id="museumApp">
+    <!-- динамический рендер через JS -->
+</div>
+
+<script>
+    // ------------------------------------------------------------------
+    // 1. ДАННЫЕ: СПИСОК ВИРТУАЛЬНЫХ 3D-ТУРОВ (ПО ВАШЕЙ ССЫЛКЕ)
+    // ------------------------------------------------------------------
+    const tours = [
+        {
+            id: "retro",
+            label: "Ретро автомобили эпохи СССР",
+            period: "г. Конаев",
+            icon: "🚗",
+            url: "https://evgeniyvolkov.com/pano/retro/",
+            description: "Виртуальный 3D-тур по салону ретро автомобилей СССР в городе Конаев"
+        },
+        {
+            id: "ktj",
+            label: "Музей Казахстан Темир Жолы",
+            period: "История железной дороги",
+            icon: "🚂",
+            url: "https://evgeniyvolkov.com/pano/ktj/",
+            description: "3D-тур по музею железнодорожной техники и истории"
+        },
+        {
+            id: "gold",
+            label: "Национальный музей РК",
+            period: "Золотой зал и экспозиции",
+            icon: "🏛️",
+            url: "https://evgeniyvolkov.com/pano/gold/",
+            description: "Виртуальный тур по Национальному музею Республики Казахстан"
+        },
+        {
+            id: "fighters",
+            label: "Музей пожарных МЧС",
+            period: "История пожарной охраны",
+            icon: "🔥",
+            url: "https://evgeniyvolkov.com/pano/fighters/",
+            description: "3D-тур по музею пожарных МЧС Республики Казахстан"
+        },
+        {
+            id: "natgeo",
+            label: "NATIONAL GEOGRAPHIC QAZAQSTAN",
+            period: "Фотовыставка в Астане",
+            icon: "📸",
+            url: "https://evgeniyvolkov.com/pano/ng/",
+            description: "Виртуальный 3D-тур по фотовыставке National Geographic в Астане"
+        },
+        {
+            id: "bozok",
+            label: "Древнее городище Бозок",
+            period: "Средневековый памятник",
+            icon: "🏰",
+            url: "https://evgeniyvolkov.com/pano/bozok/index.html",
+            description: "3D-тур по древнему городищу Бозок"
+        },
+        {
+            id: "erkinshilik",
+            label: "Музей и школа посёлка Еркиншилик",
+            period: "Сельская история",
+            icon: "🏫",
+            url: "https://evgeniyvolkov.com/pano/erkinshilik/",
+            description: "Виртуальный 3D-тур по музею и школе посёлка Еркиншилик"
+        },
+        {
+            id: "tretyakov",
+            label: "Третьяковская галерея в Астане",
+            period: "Выставка в столице",
+            icon: "🖼️",
+            url: "https://evgeniyvolkov.com/pano/trtiyakovka/index.html",
+            description: "Виртуальный 3D-тур по выставке Третьяковской галереи в Астане"
+        },
+        {
+            id: "urta",
+            label: "Этнографический дом",
+            period: "Украшения, обряды, традиции",
+            icon: "🎭",
+            url: "https://evgeniyvolkov.com/pano/urta/index.html",
+            description: "3D-тур по дому этнографических предметов, обрядов и казахских украшений"
+        },
+        {
+            id: "ulytau",
+            label: "Историко-культурный музей Улытау",
+            period: "Сакральный центр",
+            icon: "⛰️",
+            url: "https://evgeniyvolkov.com/pano/ulytau/muzeum/index.html",
+            description: "Виртуальный 3D-тур по музею Улытау"
+        },
+        {
+            id: "military",
+            label: "Военно-исторический музей",
+            period: "Вооружённые силы РК",
+            icon: "⚔️",
+            url: "https://evgeniyvolkov.com/pano/voenno-istoricheskiy-muzei-rk/index.html",
+            description: "3D-тур по Военно-историческому музею Вооружённых сил Республики Казахстан"
+        }
+    ];
+
+    // ------------------------------------------------------------------
+    // 2. СОСТОЯНИЕ И УПРАВЛЕНИЕ
+    // ------------------------------------------------------------------
+    let currentState = {
+        screen: "home",        // "home" или "tur"
+        activeTour: null       // объект тура, если screen === "tur"
+    };
+
+    function goHome() {
+        currentState = { screen: "home", activeTour: null };
+        render();
+    }
+
+    function openTour(tour) {
+        currentState = { screen: "tur", activeTour: tour };
+        render();
+    }
+
+    function goBack() {
+        if (currentState.screen === "tur") {
+            goHome();
+        } else {
+            // на главной кнопка назад неактивна, но на всякий случай остаёмся
+            goHome();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // 3. РЕНДЕР КОМПОНЕНТОВ
+    // ------------------------------------------------------------------
+    function renderHome() {
+        const pageDiv = document.createElement('div');
+        pageDiv.className = 'page-content';
+
+        const intro = document.createElement('p');
+        intro.className = 'intro-text';
+        intro.innerText = 'Выберите виртуальный 3D-тур по музеям и достопримечательностям Казахстана';
+        pageDiv.appendChild(intro);
+
+        tours.forEach(tour => {
+            const btn = document.createElement('button');
+            btn.className = 'section-row';
+            btn.innerHTML = `
+                <div class="section-icon">${tour.icon}</div>
+                <div class="section-info">
+                    <div class="section-label">${tour.label}</div>
+                    <div class="section-range">${tour.period}</div>
+                </div>
+                <span class="chevron">›</span>
+            `;
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openTour(tour);
+            });
+            pageDiv.appendChild(btn);
+        });
+
+        return pageDiv;
+    }
+
+    function renderTur() {
+        const tour = currentState.activeTour;
+        if (!tour) return renderHome();
+
+        // Создаём контейнер на весь экран поверх app-root
+        const turContainer = document.createElement('div');
+        turContainer.className = 'tur-frame-container';
+
+        // Верхняя панель с кнопкой назад и названием
+        const header = document.createElement('div');
+        header.className = 'tur-header';
+        header.innerHTML = `
+            <button class="back-button" aria-label="Назад">←</button>
+            <div class="tur-title">${escapeHtml(tour.label)} — ${escapeHtml(tour.period)}</div>
+        `;
+        const backBtn = header.querySelector('.back-button');
+        backBtn.addEventListener('click', () => {
+            goHome();
+        });
+
+        // iframe с 3D-туром
+        const iframe = document.createElement('iframe');
+        iframe.className = 'tur-iframe';
+        iframe.src = tour.url;
+        iframe.allowFullscreen = true;
+        iframe.title = tour.label;
+        // Для лучшей совместимости с мобильными устройствами
+        iframe.setAttribute('allow', "autoplay; fullscreen; accelerometer; gyroscope; magnetometer");
+        
+        turContainer.appendChild(header);
+        turContainer.appendChild(iframe);
+        
+        return turContainer;
+    }
+
+    // простая защита от XSS при вставке названия
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    function updateHeaderVisibility() {
+        const headerDiv = document.querySelector('.museum-header');
+        if (!headerDiv) return;
+        
+        // Если мы в режиме тура – header основной не показываем (у тура свой header)
+        if (currentState.screen === "tur") {
+            if (headerDiv) headerDiv.style.display = 'none';
+        } else {
+            if (headerDiv) headerDiv.style.display = 'block';
+            // Обновим текст заголовка для главной
+            const titleSpan = headerDiv.querySelector('.header-title');
+            const subSpan = headerDiv.querySelector('.header-sub');
+            if (titleSpan) titleSpan.innerText = "МУЗЕЙ КАЗАХСТАНА";
+            if (subSpan) subSpan.innerText = "Виртуальные 3D-туры";
+            
+            const backBtn = headerDiv.querySelector('.back-button');
+            if (backBtn) {
+                // на главной кнопка назад скрыта
+                backBtn.style.visibility = "hidden";
+                backBtn.style.opacity = "0";
+                backBtn.style.pointerEvents = "none";
+            }
+        }
+    }
+
+    function render() {
+        const appContainer = document.getElementById('museumApp');
+        if (!appContainer) return;
+
+        // Очищаем контейнер
+        appContainer.innerHTML = '';
+
+        if (currentState.screen === "home") {
+            // Рисуем полноценный интерфейс с хедером и списком
+            appContainer.innerHTML = `
+                <div class="museum-header">
+                    <div class="header-row">
+                        <button class="back-button" aria-label="Назад" style="visibility:hidden; opacity:0; pointer-events:none;">←</button>
+                        <div class="header-texts">
+                            <div class="header-title">МУЗЕЙ КАЗАХСТАНА</div>
+                            <div class="header-sub">Виртуальные 3D-туры</div>
+                        </div>
+                    </div>
+                </div>
+                <div id="dynamicPage"></div>
+            `;
+            const dynamicDiv = document.getElementById('dynamicPage');
+            if (dynamicDiv) {
+                const homeContent = renderHome();
+                dynamicDiv.appendChild(homeContent);
+            }
+            // навесить обработчик на кнопку назад (хотя она скрыта, на всякий случай)
+            const backBtn = appContainer.querySelector('.back-button');
+            if (backBtn) {
+                backBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    goBack();
+                });
+            }
+        } 
+        else if (currentState.screen === "tur") {
+            // Полноэкранный режим тура: перекрываем всё приложение
+            const turContent = renderTur();
+            appContainer.appendChild(turContent);
+            // принудительно меняем стиль app-root на полную высоту и убираем скролл
+            appContainer.style.maxWidth = '100%';
+            appContainer.style.position = 'fixed';
+            appContainer.style.top = '0';
+            appContainer.style.left = '0';
+            appContainer.style.right = '0';
+            appContainer.style.bottom = '0';
+            appContainer.style.width = '100%';
+            appContainer.style.margin = '0';
+            appContainer.style.borderRadius = '0';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Для home-режима возвращаем стандартные стили
+        if (currentState.screen !== "tur") {
+            appContainer.style.position = 'relative';
+            appContainer.style.maxWidth = '480px';
+            appContainer.style.margin = '0 auto';
+            appContainer.style.top = 'auto';
+            appContainer.style.left = 'auto';
+            appContainer.style.right = 'auto';
+            appContainer.style.bottom = 'auto';
+            appContainer.style.width = 'auto';
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    // Обработчик нажатия физической кнопки "назад" на устройстве (Android)
+    window.addEventListener('popstate', (event) => {
+        if (currentState.screen === "tur") {
+            event.preventDefault();
+            goHome();
+            // Добавляем новое состояние в историю, чтобы не было конфликта
+            history.pushState(null, '', window.location.href);
+        } else {
+            // На главной — можно ничего не делать или выйти
+        }
+    });
+    // Добавим фиктивное состояние, чтобы ловить кнопку назад в туре
+    history.pushState(null, '', window.location.href);
+
+    // Инициализация
+    render();
+</script>
+</body>
+</html>
